@@ -1,0 +1,35 @@
+# Qissat lmaghreb backend as a Docker service.
+#
+#   cd backend
+#   docker compose up -d --build        build the image and start the service (in the background)
+#   docker compose logs -f backend      follow the logs (agent loading, requests)
+#   docker compose ps                   status: "healthy" once the agent is loaded (~40 s)
+#   docker compose restart backend      reload the agent after changing rag/darija_rag.py
+#   docker compose down                 stop and remove the container
+#
+# Ollama (GPU) runs on the host and Qdrant in its own container (see the README); the backend reaches both
+# through host.docker.internal (the host, seen from a container).
+
+services:
+  backend:
+    build:
+      context: .
+      target: runtime
+    image: qissat-lmaghreb-backend:1.0.0
+    container_name: qissat-lmaghreb-backend
+    restart: unless-stopped        # starts again with Docker Desktop, and after a crash
+    init: true                     # proper signal handling: `docker compose stop` is quick
+    ports:
+      - "127.0.0.1:8000:8000"      # this computer only (the API has no login); "8000:8000" opens it to the network
+    environment:
+      DARRAG_OLLAMA_URL: http://host.docker.internal:11434
+      DARRAG_QDRANT_URL: http://host.docker.internal:6333
+      DARRAG_KEEP_ALIVE: 30m
+      DARRAG_MAX_PENDING: "4"
+      # browsers allowed to call the API from another origin (the frontend's dev server)
+      DARRAG_CORS_ORIGINS: http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # built into Docker Desktop; needed on Linux
+    volumes:
+      # the agent: darija_rag.py, darija_text.py and data/ (read-only: the backend never writes there)
+      - ../rag:/rag:ro

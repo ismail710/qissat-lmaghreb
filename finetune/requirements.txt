@@ -1,0 +1,8 @@
+# fine-tuning on an NVIDIA GPU (versions of the v9 run; install PyTorch with CUDA from pytorch.org first)
+torch==2.14.1
+transformers==5.25.1
+peft==0.22.0
+trl==1.19.0
+datasets==5.2.0
+bitsandbytes==0.50.2
+accelerate==1.16.0

@@ -1,0 +1,697 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Qissat lmaghreb — Moroccan history assistant API",
+    "description": "\nAsk questions on **Moroccan history in Darija** and get answers taken from the Darija Wikipedia\n(23,540 articles), with the source articles.\n\n* The answers come from the RAG agent `rag/darija_rag.py` (fine-tuned `atlas-chat-2b-darija:v9`, Qdrant, bge-m3).\n* **Conversations:** send back the `session_id` you receive, and short follow-ups such as «فين مات؟» are\n  understood with the previous subject.\n* **One GPU:** questions are answered one at a time; when too many are waiting the API answers `429`.\n* Everything runs locally (Ollama + Qdrant); no question leaves the machine.\n",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/health": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Agent and server state",
+        "operationId": "health_api_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/examples": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Suggested questions",
+        "operationId": "examples_api_examples_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExamplesResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/chat": {
+      "post": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "Ask a question (whole answer as JSON)",
+        "operationId": "chat_api_chat_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many questions waiting (one GPU). Retry after a few seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "A local service (Ollama or Qdrant) failed while answering.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The agent is still loading (~1 min after start) or failed to load.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/chat/stream": {
+      "post": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "Ask a question (answer streamed token by token)",
+        "operationId": "chat_stream_api_chat_stream_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Server-Sent Events, one per line pair `event: <name>` / `data: <json>`:\n\n| event | data | meaning |\n|---|---|---|\n| `session` | `{\"session_id\"}` | first event: the conversation id |\n| `queued` | `{\"pending\"}` | another question is being answered; this one waits |\n| `started` | `{}` | the agent started on this question |\n| `attempt` | `{\"n\"}` | the model starts writing; `n = 2` = focused retry after a refusal: **clear the text shown so far** |\n| `token` | `{\"text\"}` | a piece of the answer, append it |\n| `done` | ChatResponse | the final answer, sources and flags (same body as `POST /api/chat`) |\n| `error` | `{\"status\", \"detail\"}` | answering failed (status 502); the stream ends |\n",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "event: session\ndata: {\"session_id\": \"3f2a...\"}\n\nevent: attempt\ndata: {\"n\": 1}\n\nevent: token\ndata: {\"text\": \"مات\"}\n\nevent: done\ndata: {\"answer\": \"مات عام 1106 فمراكش\", ...}\n\n"
+              }
+            }
+          },
+          "429": {
+            "description": "Too many questions waiting (one GPU). Retry after a few seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "A local service (Ollama or Qdrant) failed while answering.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The agent is still loading (~1 min after start) or failed to load.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sessions/{session_id}": {
+      "get": {
+        "tags": [
+          "sessions"
+        ],
+        "summary": "A conversation's subject and last turns",
+        "operationId": "get_session_api_sessions__session_id__get",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown or expired session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "sessions"
+        ],
+        "summary": "Forget a conversation (\"new chat\")",
+        "operationId": "delete_session_api_sessions__session_id__delete",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Unknown or expired session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ChatRequest": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Question",
+            "description": "The question, in Darija (Arabic or Latin script).",
+            "examples": [
+              "شكون هو يوسف بن تاشفين؟"
+            ]
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id",
+            "description": "Conversation id from a previous response. Omit it to start a new conversation.",
+            "examples": [
+              "3f2a9c1e4b7d4e0f9a8b6c5d4e3f2a1b"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "question"
+        ],
+        "title": "ChatRequest",
+        "examples": [
+          {
+            "question": "شكون هو يوسف بن تاشفين؟"
+          },
+          {
+            "question": "فين مات؟",
+            "session_id": "3f2a9c1e4b7d4e0f9a8b6c5d4e3f2a1b"
+          }
+        ]
+      },
+      "ChatResponse": {
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "title": "Session Id",
+            "description": "Send it back with the next question so follow-ups work."
+          },
+          "answer": {
+            "type": "string",
+            "title": "Answer",
+            "description": "The answer in Darija, taken from the indexed Darija Wikipedia."
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sources",
+            "description": "Titles of the articles the answer was taken from (empty when refused)."
+          },
+          "refused": {
+            "type": "boolean",
+            "title": "Refused",
+            "description": "True when the model said the information is not in the data."
+          },
+          "follow_up": {
+            "type": "boolean",
+            "title": "Follow Up",
+            "description": "True when the question was completed with the previous subject."
+          },
+          "searched_as": {
+            "type": "string",
+            "title": "Searched As",
+            "description": "The text actually searched: the question, plus the subject for follow-ups."
+          },
+          "question_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question Type",
+            "description": "Detected type(s): who, when, where, how_many, definition, ..."
+          },
+          "retried": {
+            "type": "boolean",
+            "title": "Retried",
+            "description": "True when the first answer was a refusal and the focused retry ran."
+          },
+          "seconds": {
+            "type": "number",
+            "title": "Seconds",
+            "description": "Time to answer, in seconds (waiting in the queue not included)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "session_id",
+          "answer",
+          "sources",
+          "refused",
+          "follow_up",
+          "searched_as",
+          "retried",
+          "seconds"
+        ],
+        "title": "ChatResponse",
+        "examples": [
+          {
+            "answer": "مات عام 1106 فمراكش و تدفن فيها.",
+            "follow_up": true,
+            "question_type": "where",
+            "refused": false,
+            "retried": false,
+            "searched_as": "فين مات؟ (يوسف بن تاشفين)",
+            "seconds": 2.4,
+            "session_id": "3f2a9c1e4b7d4e0f9a8b6c5d4e3f2a1b",
+            "sources": [
+              "يوسف بن تاشفين",
+              "تاريخ د لمغريب"
+            ]
+          }
+        ]
+      },
+      "ErrorResponse": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail",
+            "examples": [
+              "The agent is still loading, try again in a minute."
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "ErrorResponse"
+      },
+      "ExamplesResponse": {
+        "properties": {
+          "examples": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Examples"
+          }
+        },
+        "type": "object",
+        "required": [
+          "examples"
+        ],
+        "title": "ExamplesResponse"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "loading",
+              "ready",
+              "error"
+            ],
+            "title": "Status",
+            "description": "Agent state. Questions are accepted only when ready."
+          },
+          "ready": {
+            "type": "boolean",
+            "title": "Ready"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error",
+            "description": "Why loading failed (status = error)."
+          },
+          "answer_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer Model"
+          },
+          "embed_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Embed Model"
+          },
+          "articles": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Articles",
+            "description": "Articles loaded from the corpus."
+          },
+          "chunks": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chunks",
+            "description": "Searchable passages."
+          },
+          "load_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Load Seconds",
+            "description": "Time the agent took to load."
+          },
+          "pending": {
+            "type": "integer",
+            "title": "Pending",
+            "description": "Questions being answered or waiting right now."
+          },
+          "sessions": {
+            "type": "integer",
+            "title": "Sessions",
+            "description": "Conversations in memory."
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "ready",
+          "pending",
+          "sessions"
+        ],
+        "title": "HealthResponse"
+      },
+      "SessionResponse": {
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "title": "Session Id"
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject",
+            "description": "Current subject used for follow-up questions."
+          },
+          "turns": {
+            "items": {
+              "$ref": "#/components/schemas/Turn"
+            },
+            "type": "array",
+            "title": "Turns",
+            "description": "The last 20 questions and answers."
+          }
+        },
+        "type": "object",
+        "required": [
+          "session_id",
+          "turns"
+        ],
+        "title": "SessionResponse"
+      },
+      "Turn": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "refused": {
+            "type": "boolean",
+            "title": "Refused"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question",
+          "answer",
+          "sources",
+          "refused"
+        ],
+        "title": "Turn"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "chat",
+      "description": "Ask questions (JSON or streamed)."
+    },
+    {
+      "name": "sessions",
+      "description": "Conversations kept in memory for follow-up questions."
+    },
+    {
+      "name": "system",
+      "description": "Health and helper endpoints."
+    }
+  ]
+}

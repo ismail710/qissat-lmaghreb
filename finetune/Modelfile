@@ -1,0 +1,17 @@
+
+FROM ./atlas-chat-2b-darija-v9-Q8_0.gguf
+# written by export_gguf.py; Gemma chat turns, the same template the model was trained with
+TEMPLATE """{{- range $i, $_ := .Messages }}
+{{- $last := eq (len (slice $.Messages $i)) 1 }}
+{{- if or (eq .Role "user") (eq .Role "system") }}<start_of_turn>user
+{{ .Content }}<end_of_turn>
+{{ if $last }}<start_of_turn>model
+{{ end }}
+{{- else if eq .Role "assistant" }}<start_of_turn>model
+{{ .Content }}{{ if not $last }}<end_of_turn>
+{{ end }}
+{{- end }}
+{{- end }}"""
+PARAMETER stop <start_of_turn>
+PARAMETER stop <end_of_turn>
+

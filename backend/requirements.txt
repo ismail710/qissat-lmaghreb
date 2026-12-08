@@ -1,0 +1,8 @@
+# API server (versions tested on 2026-12-06). Installed in the Docker image.
+fastapi==0.163.1
+uvicorn==0.54.0
+pydantic==2.13.5
+requests==2.34.2
+# used by the notebook code the server loads (same versions as darRAG.ipynb)
+qdrant-client==1.20.0
+langchain-ollama==1.1.0

@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+# fine-tuning outputs (large)
+finetune/runs/
+finetune/merged/
+finetune/llama.cpp/
+finetune/data/
+*.gguf
