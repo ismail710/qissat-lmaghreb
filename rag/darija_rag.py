@@ -329,7 +329,7 @@ def mentioned_titles(question, max_titles=3):
             if n == 1 and (gram[0] in Q_WORD_SET or len(gram[0]) < 3):
                 continue
             phrase = " ".join(gram)
-            # Darija prefixes: "السعديين" -> "سعديين", "لمرينيين" -> "المرينيين", "فمراكش" -> "مراكش"
+            # Darija prefixes (the article al-/l- and the prepositions f-, l-, b-, w- glued to the word): "السعديين" -> "سعديين", "لمرينيين" -> "المرينيين", "فمراكش" -> "مراكش"
             for v in dict.fromkeys([phrase, *title_variants(phrase), *title_variants(re.sub(r"^[فبو](?=\S{3})", "", phrase))]):
                 titles = BASE_TITLES.get(v)
                 if (not titles and n == 1 and len(TITLE_WORDS.get(v, [])) <= 3  # word inside a title

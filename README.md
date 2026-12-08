@@ -1,4 +1,4 @@
-# قصة لمغريب: Qissat lmaghreb
+# Qissat lmaghreb (قصة لمغريب): the story of Morocco
 
 **Ask questions about Moroccan history in Darija** and get answers taken from the Moroccan Darija Wikipedia, with their sources.
 Everything runs locally: a fine-tuned 2B model in Ollama, a Qdrant vector index, and a FastAPI backend. No paid APIs.
@@ -85,11 +85,11 @@ cd rag && python build_index.py && cd ..             # once, ~1 h on a small GPU
 cd backend && docker compose up -d --build           # or: pip install -r requirements.txt && python run.py
 ```
 
-Quick test in the terminal: `cd rag && python darija_rag.py`, then ask «شكون هو ابن بطوطة؟».
+Quick test in the terminal: `cd rag && python darija_rag.py`, then ask «شكون هو ابن بطوطة؟» ("Who is Ibn Battuta?").
 
 ```bash
 curl -X POST http://127.0.0.1:8000/api/chat -H "Content-Type: application/json" \
-     -d '{"question": "شكون هو يوسف بن تاشفين؟"}'
+     -d '{"question": "شكون هو يوسف بن تاشفين؟"}'      # "Who is Yusuf ibn Tashfin?"
 ```
 
 Tests: `cd backend && pip install -r requirements-dev.txt && python -m pytest` (no GPU needed; set `DARRAG_INTEGRATION=1` to also test the real agent).
