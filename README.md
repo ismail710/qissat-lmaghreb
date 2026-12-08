@@ -41,7 +41,7 @@ Progress over the training runs: v6 0.859 → v7 0.855 → v8 0.918 → **v9 0.9
 
 | | |
 |---|---|
-| Dataset | 7,974 examples (6,971 train / 637 val / 366 test): 3,786 rule-based Q&A pairs and 1,740 written with Claude (AI assistant), all checked by the dataset rules |
+| Dataset | 7,974 examples (6,971 train / 637 val / 366 test): 3,786 rule-based Q&A pairs and 1,740 assisted with Claude (AI assistant), all checked by the dataset rules |
 | v9 run | 1,600 training examples, 1 epoch, QLoRA (4-bit, LoRA r=8), ~6 h |
 | Hardware | NVIDIA GTX 1650, **4 GB**: 3.29 GB peak, best eval loss 0.188 |
 | Model in Ollama | GGUF Q8_0, ~2.6 GB |
